@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SDGs Gender Equality – Scenario Questions</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --rose: #e8498a;
+  --rose-light: #f9a8d4;
+  --rose-dark: #9d1a5c;
+  --gold: #f0c040;
+  --gold-dark: #b8860b;
+  --lavender: #c084fc;
+  --sky: #7dd3fc;
+  --cream: #fff8f0;
+  --mint: #6ee7b7;
+  --coral: #fb923c;
+  --eq-bg: #d1fae5;
+  --eq-border: #10b981;
+  --ineq-bg: #fee2e2;
+  --ineq-border: #ef4444;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'Crimson Text', serif;
+  background: #87ceeb;
+  overflow-x: hidden;
+  min-height: 100vh;
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Ctext y='26' font-size='26'%3E👑%3C/text%3E%3C/svg%3E") 16 16, default;
+}
+
+/* ── HUD ── */
+#hud {
+  position: fixed; top:0; left:0; right:0;
+  display:flex; justify-content:space-between; align-items:center;
+  padding: 10px 22px;
+  z-index: 200;
+  background: linear-gradient(180deg, rgba(157,26,92,0.93) 0%, rgba(157,26,92,0) 100%);
+  pointer-events: none;
+}
+#game-title {
+  font-family: 'Cinzel Decorative', cursive;
+  font-size: 0.78rem; color:#fff;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.4), 0 0 20px var(--rose-light);
+  line-height: 1.4;
+}
+#game-title span { color: var(--gold); }
+#score-box {
+  font-family: 'Cinzel Decorative', cursive; font-size:0.85rem; color:#fff;
+  background: rgba(157,26,92,0.78); border:2px solid var(--gold);
+  border-radius:30px; padding:6px 18px;
+  box-shadow: 0 0 12px rgba(240,192,64,0.4);
+}
+#score-box span { color: var(--gold); }
+
+/* ── SCENE WRAPPER ── */
+#scene {
+  width:100vw; min-height:100vh;
+  position:relative; overflow:hidden;
+}
+
+/* Sky + ground */
+#scene::before {
+  content:'';
+  position:absolute; inset:0;
+  background: linear-gradient(180deg,
+    #87ceeb 0%, #b8e4f9 38%,
+    #c8ecb0 62%, #7ab648 62.5%, #5a9a28 100%);
+  z-index:0;
+}
+
+/* Clouds */
+.cloud { position:absolute; z-index:1; pointer-events:none; }
+.cloud svg { animation: driftCloud linear infinite; }
+@keyframes driftCloud { from{transform:translateX(-200px)} to{transform:translateX(110vw)} }
+
+/* ── AMUSEMENT PARK ELEMENTS ── */
+/* Ferris wheel */
+#ferris { position:absolute; right:4%; bottom:34%; z-index:4; }
+#ferris svg { animation: spinWheel 18s linear infinite; transform-origin:center; }
+@keyframes spinWheel { to { transform: rotate(360deg); } }
+#ferris-pole { position:absolute; bottom:-28px; left:50%; transform:translateX(-50%); width:10px; height:30px; background:linear-gradient(to bottom,#b8860b,#8b6003); border-radius:3px; z-index:3; }
+
+/* Carousel */
+#carousel { position:absolute; left:3%; bottom:34%; z-index:4; }
+
+/* Roller coaster track */
+#coaster { position:absolute; z-index:2; bottom:34%; left:14%; right:22%; pointer-events:none; }
+
+/* Tent / stall */
+.stall { position:absolute; z-index:4; }
+
+/* Balloons */
+.balloon { position:absolute; z-index:6; pointer-events:none; animation: floatBalloon 4s ease-in-out infinite alternate; }
+@keyframes floatBalloon { from{transform:translateY(0) rotate(-4deg)} to{transform:translateY(-12px) rotate(4deg)} }
+
+/* Flags */
+.flag { position:absolute; z-index:5; pointer-events:none; }
+
+/* ── FLOWER ICONS (clickable) ── */
+.flower-btn {
+  position:absolute; z-index:10;
+  cursor:pointer;
+  display:flex; flex-direction:column; align-items:center; gap:4px;
+  transition: transform 0.2s;
+  animation: floatFlower 3s ease-in-out infinite alternate;
+  user-select:none;
+}
+.flower-btn:hover { transform:scale(1.15) translateY(-4px); }
+.flower-btn.used { filter: saturate(0.3) brightness(0.75); cursor:default; pointer-events:none; }
+.flower-btn:nth-child(odd) { animation-delay:0.8s; }
+@keyframes floatFlower {
+  from{transform:translateY(0) rotate(-5deg)}
+  to{transform:translateY(-8px) rotate(5deg)}
+}
+.flower-btn .flower-emoji { font-size:3rem; filter:drop-shadow(0 4px 10px rgba(232,73,138,0.5)); }
+.flower-btn .flower-label {
+  font-family:'Cinzel Decorative',cursive; font-size:0.58rem;
+  color:#fff; background:rgba(157,26,92,0.82); border:1.5px solid var(--gold);
+  border-radius:10px; padding:2px 9px; white-space:nowrap;
+  box-shadow:0 2px 8px rgba(0,0,0,0.2);
+}
+
+/* ── MODAL OVERLAY ── */
+#modal-overlay {
+  position:fixed; inset:0; z-index:300;
+  background:rgba(60,0,30,0.78); backdrop-filter:blur(5px);
+  display:flex; align-items:center; justify-content:center;
+  animation:fadeIn 0.25s ease;
+}
+#modal-overlay.hidden { display:none; }
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+
+#modal {
+  background: linear-gradient(145deg,#fff8f0 0%,#fde8f0 100%);
+  border:3px solid var(--gold); border-radius:28px;
+  width:min(96vw,780px); max-height:90vh;
+  overflow-y:auto; padding:36px 40px 32px;
+  box-shadow:0 16px 60px rgba(157,26,92,0.45), inset 0 1px 0 rgba(255,255,255,0.8);
+  position:relative;
+  animation:popIn 0.32s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes popIn { from{transform:scale(0.82);opacity:0} to{transform:scale(1);opacity:1} }
+
+#modal::before {
+  content:'🌸'; position:absolute; top:-22px; left:50%;
+  transform:translateX(-50%); font-size:2.4rem;
+  filter:drop-shadow(0 2px 6px rgba(157,26,92,0.5));
+}
+
+.modal-set-title {
+  font-family:'Cinzel Decorative',cursive; font-size:0.78rem;
+  color:var(--rose); letter-spacing:0.1em; margin-bottom:6px;
+}
+.modal-concept-title {
+  font-family:'Cinzel Decorative',cursive; font-size:1.08rem;
+  color:#3a0a1e; margin-bottom:18px; line-height:1.35;
+}
+
+/* Drag items */
+.items-pool {
+  display:flex; flex-wrap:wrap; gap:9px;
+  margin-bottom:18px; min-height:48px;
+  padding:12px; border:2px dashed var(--rose-light);
+  border-radius:14px; background:rgba(255,255,255,0.5);
+}
+
+.drag-item {
+  background: linear-gradient(135deg,#fff 0%,#fde8f0 100%);
+  border:2px solid var(--rose-light); border-radius:10px;
+  padding:8px 14px; font-family:'Crimson Text',serif; font-size:0.95rem;
+  color:#3a0a1e; cursor:grab; transition:all 0.15s;
+  box-shadow:0 2px 8px rgba(0,0,0,0.1);
+  user-select:none; touch-action:none;
+}
+.drag-item:hover { border-color:var(--rose); transform:translateY(-2px); box-shadow:0 6px 16px rgba(232,73,138,0.25); }
+.drag-item.dragging { opacity:0.4; cursor:grabbing; }
+.drag-item.placed-correct { background:linear-gradient(135deg,#d1fae5,#a7f3d0); border-color:#10b981; cursor:default; }
+.drag-item.placed-wrong { background:linear-gradient(135deg,#fee2e2,#fca5a5); border-color:#ef4444; cursor:default; }
+
+/* Drop zones */
+.drop-zones { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:20px; }
+
+.drop-zone {
+  min-height:90px; border-radius:14px; padding:12px;
+  border:2.5px dashed; transition:all 0.2s;
+  display:flex; flex-direction:column; gap:7px;
+}
+.drop-zone.eq-zone {
+  background:rgba(209,250,229,0.6); border-color:var(--eq-border);
+}
+.drop-zone.ineq-zone {
+  background:rgba(254,226,226,0.6); border-color:var(--ineq-border);
+}
+.drop-zone.drag-over { transform:scale(1.02); box-shadow:0 6px 20px rgba(0,0,0,0.12); }
+.drop-zone.eq-zone.drag-over { background:rgba(167,243,208,0.8); }
+.drop-zone.ineq-zone.drag-over { background:rgba(252,165,165,0.6); }
+
+.drop-zone-label {
+  font-family:'Cinzel Decorative',cursive; font-size:0.7rem;
+  text-align:center; margin-bottom:4px; padding-bottom:4px;
+  border-bottom:2px solid; display:flex; align-items:center; justify-content:center; gap:6px;
+}
+.eq-zone .drop-zone-label { color:var(--eq-border); border-color:var(--eq-border); }
+.ineq-zone .drop-zone-label { color:var(--ineq-border); border-color:var(--ineq-border); }
+
+.zone-items { display:flex; flex-wrap:wrap; gap:6px; }
+
+/* Concept separator */
+.concept-sep {
+  text-align:center; font-family:'Cinzel Decorative',cursive;
+  font-size:0.68rem; color:var(--rose); letter-spacing:0.1em;
+  margin:22px 0 14px; padding:6px 0;
+  border-top:1px dashed var(--rose-light); border-bottom:1px dashed var(--rose-light);
+}
+
+/* Submit / feedback */
+#submit-btn {
+  display:block; margin:0 auto;
+  padding:12px 36px;
+  background:linear-gradient(135deg,var(--rose),var(--rose-dark));
+  border:none; border-radius:30px; color:#fff;
+  font-family:'Cinzel Decorative',cursive; font-size:0.82rem;
+  cursor:pointer; box-shadow:0 4px 16px rgba(157,26,92,0.4);
+  transition:transform 0.15s, box-shadow 0.15s;
+}
+#submit-btn:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(157,26,92,0.5); }
+#submit-btn:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
+
+#modal-feedback {
+  font-family:'Cinzel Decorative',cursive; font-size:0.8rem;
+  text-align:center; min-height:1.4em; margin:12px 0 4px;
+}
+
+#modal-next {
+  display:none; margin:14px auto 0;
+  padding:11px 32px;
+  background:linear-gradient(135deg,var(--gold),var(--gold-dark));
+  border:none; border-radius:30px; color:#3a1a00;
+  font-family:'Cinzel Decorative',cursive; font-size:0.78rem;
+  cursor:pointer; box-shadow:0 4px 14px rgba(184,134,11,0.4);
+  transition:transform 0.15s;
+}
+#modal-next:hover { transform:translateY(-2px); }
+
+/* ── END SCREEN ── */
+#end-screen {
+  position:fixed; inset:0; z-index:400;
+  display:none; align-items:center; justify-content:center;
+  background:rgba(60,0,30,0.88); backdrop-filter:blur(8px);
+}
+#end-screen.show { display:flex; }
+
+.end-card {
+  background:linear-gradient(160deg,#fff8f0 0%,#fde8f0 55%,#f9d0e8 100%);
+  border:4px solid var(--gold); border-radius:36px;
+  padding:52px 58px 44px; max-width:500px; width:92%;
+  text-align:center;
+  box-shadow:0 24px 80px rgba(157,26,92,0.55);
+  animation:popIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  position:relative;
+}
+.end-crown { font-size:4.5rem; display:block; margin-bottom:12px; }
+.end-card h2 {
+  font-family:'Cinzel Decorative',cursive; font-size:1.55rem;
+  color:var(--rose-dark); margin-bottom:10px; line-height:1.25;
+}
+.end-card .score-line {
+  font-family:'Crimson Text',serif; font-size:1.18rem; color:#5a1a3a; margin-bottom:6px;
+}
+.end-card .level-badge {
+  display:inline-block; padding:8px 22px; border-radius:30px; margin:10px 0 22px;
+  font-family:'Cinzel Decorative',cursive; font-size:0.85rem;
+  font-weight:700;
+}
+.badge-try { background:#fee2e2; color:#991b1b; border:2px solid #ef4444; }
+.badge-progress { background:#fef3c7; color:#92400e; border:2px solid var(--gold); }
+.badge-expert { background:linear-gradient(135deg,var(--gold),#fde68a); color:#3a1a00; border:2px solid var(--gold-dark); box-shadow:0 0 20px rgba(240,192,64,0.5); }
+
+.end-btn {
+  padding:14px 38px; border:none; border-radius:40px;
+  font-family:'Cinzel Decorative',cursive; font-size:0.88rem;
+  cursor:pointer; transition:transform 0.15s, box-shadow 0.15s;
+  text-decoration:none; display:inline-block; margin-top:4px;
+}
+.end-btn.retry { background:linear-gradient(135deg,var(--rose),var(--rose-dark)); color:#fff; box-shadow:0 6px 20px rgba(157,26,92,0.45); }
+.end-btn.cert  { background:linear-gradient(135deg,var(--gold),var(--gold-dark)); color:#3a1a00; box-shadow:0 6px 20px rgba(184,134,11,0.45); }
+.end-btn:hover { transform:translateY(-3px) scale(1.04); }
+
+.sparkle-top { position:absolute; top:-24px; left:50%; transform:translateX(-50%); font-size:2rem; animation:spinRing 8s linear infinite; }
+@keyframes spinRing { to{rotate:360deg} }
+
+/* ── PROGRESS DOTS ── */
+#prog-wrap {
+  position:fixed; bottom:16px; left:50%; transform:translateX(-50%);
+  display:flex; gap:10px; z-index:100; pointer-events:none;
+}
+.prog-flower { font-size:1.4rem; filter:grayscale(1) brightness(0.7); transition:all 0.4s; }
+.prog-flower.done-correct { filter:none; }
+.prog-flower.done-wrong { filter:sepia(1) hue-rotate(300deg); }
+
+/* ── HINT ── */
+#hint {
+  position:fixed; bottom:46px; left:50%; transform:translateX(-50%);
+  background:rgba(157,26,92,0.82); color:#fff;
+  font-family:'Cinzel Decorative',cursive; font-size:0.66rem;
+  padding:7px 20px; border-radius:28px; letter-spacing:0.08em;
+  border:1.5px solid var(--gold); z-index:100; pointer-events:none;
+  animation:floatHint 3s ease-in-out infinite alternate;
+  white-space:nowrap;
+}
+@keyframes floatHint { from{transform:translateX(-50%) translateY(0)} to{transform:translateX(-50%) translateY(-5px)} }
+
+/* scrollbar */
+#modal::-webkit-scrollbar { width:6px; }
+#modal::-webkit-scrollbar-track { background:rgba(0,0,0,0.05); border-radius:3px; }
+#modal::-webkit-scrollbar-thumb { background:var(--rose-light); border-radius:3px; }
+</style>
+</head>
+<body>
+
+<!-- HUD -->
+<div id="hud">
+  <div id="game-title">SDGs<br><span>Gender Equality – Scenario Questions</span></div>
+  <div id="score-box">✅ <span id="score-num">0</span> / 6 Correct</div>
+</div>
+
+<!-- SCENE -->
+<div id="scene" style="min-height:100vh;"></div>
+
+<!-- PROGRESS -->
+<div id="prog-wrap"></div>
+
+<!-- HINT -->
+<div id="hint">🌸 Click a flower to start a scenario question set 🌸</div>
+
+<!-- QUESTION MODAL -->
+<div id="modal-overlay" class="hidden">
+  <div id="modal">
+    <div class="modal-set-title" id="set-label">SET 1 OF 3 · CONCEPT 1 OF 2</div>
+    <div class="modal-concept-title" id="concept-title"></div>
+    <div class="items-pool" id="items-pool"></div>
+    <div class="drop-zones">
+      <div class="drop-zone eq-zone" id="drop-eq">
+        <div class="drop-zone-label">✅ Gender Equality</div>
+        <div class="zone-items" id="zone-eq-items"></div>
+      </div>
+      <div class="drop-zone ineq-zone" id="drop-ineq">
+        <div class="drop-zone-label">❌ Gender Inequality</div>
+        <div class="zone-items" id="zone-ineq-items"></div>
+      </div>
+    </div>
+    <div id="modal-feedback"></div>
+    <button id="submit-btn" onclick="submitConcept()">Check My Answers ✨</button>
+    <button id="modal-next" onclick="nextStep()">Continue →</button>
+  </div>
+</div>
+
+<!-- END SCREEN -->
+<div id="end-screen">
+  <div class="end-card" id="end-card-inner"></div>
+</div>
+
+<script>
+// ─── QUESTION DATA ────────────────────────────────────────────────
+// 3 flower sets, each with 2 concepts, each concept has items to drag
+const questionSets = [
+  {
+    flower: '🌺',
+    label: 'Flower 1 · Workplace Rights',
+    concepts: [
+      {
+        title: '💼 Equal Pay & Promotion',
+        items: [
+          { text: 'Women earn the same as men for the same role', eq: true },
+          { text: 'Women are passed over for promotion due to pregnancy', eq: false },
+          { text: 'Performance-based raises apply to all genders', eq: true },
+          { text: 'Only men are considered for leadership training', eq: false },
+        ]
+      },
+      {
+        title: '🤱 Parental Leave Policies',
+        items: [
+          { text: 'Both parents receive equal paid parental leave', eq: true },
+          { text: 'Fathers are discouraged from taking paternity leave', eq: false },
+          { text: 'Flexible working hours support caregiving for all genders', eq: true },
+          { text: 'Women are laid off after returning from maternity leave', eq: false },
+        ]
+      }
+    ]
+  },
+  {
+    flower: '🌸',
+    label: 'Flower 2 · Education & Community',
+    concepts: [
+      {
+        title: '📚 Access to Education',
+        items: [
+          { text: 'Girls and boys attend the same schools with equal resources', eq: true },
+          { text: 'Families pull daughters out of school to do chores', eq: false },
+          { text: 'Scholarships are open to students of all genders', eq: true },
+          { text: 'STEM programs exclude girls as "not for them"', eq: false },
+        ]
+      },
+      {
+        title: '🏘️ Community Roles & Voice',
+        items: [
+          { text: 'Women participate equally in community decision-making', eq: true },
+          { text: 'Only male elders are allowed to vote in village meetings', eq: false },
+          { text: 'Community resources are shared fairly regardless of gender', eq: true },
+          { text: 'Women must have a husband\'s permission to open a bank account', eq: false },
+        ]
+      }
+    ]
+  },
+  {
+    flower: '🌼',
+    label: 'Flower 3 · Health & Home Life',
+    concepts: [
+      {
+        title: '🏥 Healthcare Access',
+        items: [
+          { text: 'Women and men receive equal quality healthcare', eq: true },
+          { text: 'Reproductive health services are denied to unmarried women', eq: false },
+          { text: 'Health clinics serve all patients regardless of gender', eq: true },
+          { text: 'Men\'s health concerns are prioritized over women\'s in hospitals', eq: false },
+        ]
+      },
+      {
+        title: '🏠 Household Responsibilities',
+        items: [
+          { text: 'Household chores are shared equally between partners', eq: true },
+          { text: 'Women are expected to do all cooking and cleaning alone', eq: false },
+          { text: 'Both partners discuss and make financial decisions together', eq: true },
+          { text: 'Men control all household money without consulting their wives', eq: false },
+        ]
+      }
+    ]
+  }
+];
+
+// ─── STATE ─────────────────────────────────────────────────────────
+let score = 0;
+let completedSets = 0;
+let currentSetIdx = null;
+let currentConceptIdx = 0;
+let setAnsweredCorrect = [false, false]; // per concept in current set
+let dragItem = null;
+let touchItem = null;
+let touchClone = null;
+
+// ─── BUILD SCENE ───────────────────────────────────────────────────
+function buildScene() {
+  const scene = document.getElementById('scene');
+  scene.style.minHeight = '100vh';
+
+  // Clouds
+  [[120,40,5,7,32],[90,32,35,5,42],[150,50,62,9,26],[80,28,80,6,50]].forEach(([w,h,l,t,dur]) => {
+    const c = document.createElement('div');
+    c.className = 'cloud';
+    c.style.cssText = `left:${l}%;top:${t}%`;
+    c.innerHTML = `<svg width="${w}" height="${h+30}" style="animation-duration:${dur}s;animation-delay:-${Math.random()*dur}s" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="${w/2}" cy="${h+8}" rx="${w/2}" ry="${h/2}" fill="rgba(255,255,255,0.85)"/>
+      <circle cx="${w*0.3}" cy="${h-2}" r="${h*0.7}" fill="rgba(255,255,255,0.85)"/>
+      <circle cx="${w*0.6}" cy="${h-8}" r="${h*0.85}" fill="rgba(255,255,255,0.85)"/>
+    </svg>`;
+    scene.appendChild(c);
+  });
+
+  // === AMUSEMENT PARK ELEMENTS ===
+
+  // Roller coaster track (SVG path)
+  const coaster = document.createElement('div');
+  coaster.style.cssText = 'position:absolute;bottom:34%;left:10%;right:20%;z-index:2;pointer-events:none;';
+  coaster.innerHTML = `<svg width="100%" height="90" viewBox="0 0 600 90" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0,80 Q60,10 120,60 Q180,90 240,30 Q300,5 360,50 Q420,80 480,20 Q540,0 600,40" 
+      stroke="#9d1a5c" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M0,84 Q60,14 120,64 Q180,94 240,34 Q300,9 360,54 Q420,84 480,24 Q540,4 600,44" 
+      stroke="#e8498a" stroke-width="2" fill="none" stroke-dasharray="8,6"/>
+    <!-- Track supports -->
+    <line x1="120" y1="60" x2="120" y2="90" stroke="#b8860b" stroke-width="4"/>
+    <line x1="240" y1="30" x2="240" y2="90" stroke="#b8860b" stroke-width="4"/>
+    <line x1="360" y1="50" x2="360" y2="90" stroke="#b8860b" stroke-width="4"/>
+    <line x1="480" y1="20" x2="480" y2="90" stroke="#b8860b" stroke-width="4"/>
+  </svg>`;
+  scene.appendChild(coaster);
+
+  // Roller coaster cart
+  const cart = document.createElement('div');
+  cart.style.cssText = 'position:absolute;bottom:calc(34% + 40px);left:15%;z-index:3;pointer-events:none;animation:cartMove 6s ease-in-out infinite alternate;';
+  cart.innerHTML = `<svg width="48" height="28" viewBox="0 0 48 28" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="8" width="44" height="16" rx="6" fill="#e8498a"/>
+    <rect x="6" y="4" width="12" height="10" rx="3" fill="#f9a8d4"/>
+    <rect x="22" y="4" width="12" height="10" rx="3" fill="#f9a8d4"/>
+    <circle cx="12" cy="26" r="4" fill="#9d1a5c"/>
+    <circle cx="36" cy="26" r="4" fill="#9d1a5c"/>
+    <text x="24" y="18" font-size="8" text-anchor="middle" fill="white">♥</text>
+  </svg>`;
+  scene.appendChild(cart);
+  const cartStyle = document.createElement('style');
+  cartStyle.textContent = '@keyframes cartMove{from{left:15%;bottom:calc(34% + 40px)}to{left:55%;bottom:calc(34% + 20px)}}';
+  document.head.appendChild(cartStyle);
+
+  // Ferris Wheel (right side)
+  const ferrisWrap = document.createElement('div');
+  ferrisWrap.style.cssText = 'position:absolute;right:5%;bottom:34%;z-index:4;';
+  ferrisWrap.innerHTML = `
+    <svg width="120" height="130" viewBox="0 0 120 130" xmlns="http://www.w3.org/2000/svg" style="animation:spinWheel 18s linear infinite;transform-origin:60px 60px">
+      <circle cx="60" cy="60" r="52" stroke="#e8498a" stroke-width="5" fill="none"/>
+      <circle cx="60" cy="60" r="52" stroke="#f9a8d4" stroke-width="2" stroke-dasharray="12,8" fill="none"/>
+      <!-- Spokes -->
+      ${[0,45,90,135,180,225,270,315].map(a => {
+        const rad = a*Math.PI/180;
+        const x2 = 60+52*Math.sin(rad), y2 = 60-52*Math.cos(rad);
+        return `<line x1="60" y1="60" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#b8860b" stroke-width="2"/>`;
+      }).join('')}
+      <!-- Gondolas -->
+      ${[0,45,90,135,180,225,270,315].map((a,i) => {
+        const rad = a*Math.PI/180;
+        const cx = 60+52*Math.sin(rad), cy = 60-52*Math.cos(rad);
+        const colors = ['#e8498a','#f0c040','#c084fc','#6ee7b7','#fb923c','#7dd3fc','#f9a8d4','#a5b4fc'];
+        return `<rect x="${(cx-8).toFixed(1)}" y="${(cy-7).toFixed(1)}" width="16" height="14" rx="4" fill="${colors[i]}" stroke="white" stroke-width="1.5"/>`;
+      }).join('')}
+      <circle cx="60" cy="60" r="7" fill="#f0c040" stroke="#b8860b" stroke-width="2"/>
+    </svg>
+    <div style="width:8px;height:40px;background:linear-gradient(to bottom,#b8860b,#7a5000);margin:0 auto;border-radius:3px;"></div>`;
+  scene.appendChild(ferrisWrap);
+
+  // Carousel (left side)
+  const carouselWrap = document.createElement('div');
+  carouselWrap.style.cssText = 'position:absolute;left:3%;bottom:34%;z-index:4;';
+  carouselWrap.innerHTML = `<div style="animation:spinWheel 10s linear infinite;transform-origin:center top;display:inline-block">
+    <svg width="110" height="90" viewBox="0 0 110 90" xmlns="http://www.w3.org/2000/svg">
+      <!-- Roof -->
+      <polygon points="55,0 5,45 105,45" fill="#e8498a"/>
+      <polygon points="55,0 5,45 105,45" fill="url(#stripes)" opacity="0.5"/>
+      <line x1="55" y1="0" x2="20" y2="45" stroke="white" stroke-width="2"/>
+      <line x1="55" y1="0" x2="38" y2="45" stroke="white" stroke-width="2"/>
+      <line x1="55" y1="0" x2="72" y2="45" stroke="white" stroke-width="2"/>
+      <line x1="55" y1="0" x2="90" y2="45" stroke="white" stroke-width="2"/>
+      <!-- Platform -->
+      <ellipse cx="55" cy="78" rx="48" ry="12" fill="#b8860b"/>
+      <ellipse cx="55" cy="75" rx="44" ry="10" fill="#f0c040"/>
+      <!-- Horses -->
+      <text x="22" y="72" font-size="18">🦄</text>
+      <text x="50" y="65" font-size="18">🐴</text>
+      <text x="76" y="72" font-size="18">🐎</text>
+      <!-- Center pole -->
+      <line x1="55" y1="0" x2="55" y2="78" stroke="#9d1a5c" stroke-width="4"/>
+      <defs><pattern id="stripes" patternUnits="userSpaceOnUse" width="10" height="10" patternTransform="rotate(45)"><rect width="5" height="10" fill="white" opacity="0.3"/></pattern></defs>
+    </svg>
+  </div>`;
+  scene.appendChild(carouselWrap);
+
+  // Candy-stripe stalls
+  const stalls = [
+    { left:'22%', bottom:'34%', color1:'#e8498a', color2:'#fff', emoji:'🍭', label:'Candy' },
+    { left:'60%', bottom:'34%', color1:'#7dd3fc', color2:'#fff', emoji:'🎯', label:'Games' },
+    { left:'42%', bottom:'34%', color1:'#f0c040', color2:'#e8498a', emoji:'🎠', label:'Prizes' },
+  ];
+  stalls.forEach(s => {
+    const el = document.createElement('div');
+    el.style.cssText = `position:absolute;left:${s.left};bottom:${s.bottom};z-index:4;pointer-events:none;`;
+    el.innerHTML = `<svg width="70" height="80" viewBox="0 0 70 80" xmlns="http://www.w3.org/2000/svg">
+      <!-- Awning -->
+      <path d="M2,30 L35,5 L68,30 Z" fill="${s.color1}"/>
+      <path d="M2,30 Q17,24 35,30 Q52,24 68,30" stroke="${s.color2}" stroke-width="3" fill="none"/>
+      <!-- Body -->
+      <rect x="8" y="30" width="54" height="44" rx="3" fill="${s.color2}" stroke="${s.color1}" stroke-width="2"/>
+      <!-- Counter -->
+      <rect x="5" y="50" width="60" height="8" rx="2" fill="${s.color1}" opacity="0.7"/>
+      <text x="35" y="44" font-size="16" text-anchor="middle">${s.emoji}</text>
+      <text x="35" y="68" font-size="8" text-anchor="middle" font-family="serif" fill="${s.color1}" font-weight="bold">${s.label}</text>
+    </svg>`;
+    scene.appendChild(el);
+  });
+
+  // Balloons
+  const balloonColors = ['#e8498a','#f0c040','#c084fc','#7dd3fc','#6ee7b7','#fb923c'];
+  for (let i = 0; i < 10; i++) {
+    const b = document.createElement('div');
+    b.className = 'balloon';
+    const col = balloonColors[i%balloonColors.length];
+    b.style.cssText = `left:${8+i*9}%;bottom:${48+Math.random()*18}%;animation-delay:${Math.random()*4}s;animation-duration:${3+Math.random()*2}s;`;
+    b.innerHTML = `<svg width="22" height="36" viewBox="0 0 22 36" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="11" cy="12" rx="10" ry="12" fill="${col}" opacity="0.92"/>
+      <ellipse cx="8" cy="8" rx="3" ry="2" fill="rgba(255,255,255,0.35)"/>
+      <path d="M11,24 Q13,28 11,32 Q9,36 11,36" stroke="${col}" stroke-width="1.5" fill="none"/>
+    </svg>`;
+    scene.appendChild(b);
+  }
+
+  // Flags
+  const flagColors2 = ['#e8498a','#f0c040','#c084fc','#7dd3fc'];
+  for (let i = 0; i < 5; i++) {
+    const f = document.createElement('div');
+    f.className = 'flag';
+    f.style.cssText = `left:${10+i*20}%;bottom:${62+Math.random()*10}%;`;
+    f.innerHTML = `<svg width="40" height="28" viewBox="0 0 40 28" xmlns="http://www.w3.org/2000/svg">
+      <line x1="2" y1="0" x2="2" y2="28" stroke="#b8860b" stroke-width="2"/>
+      <polygon points="2,2 38,10 2,18" fill="${flagColors2[i%4]}"/>
+    </svg>`;
+    scene.appendChild(f);
+  }
+
+  // Flowers (clickable, random positions in lower half)
+  const flowerPositions = getRandomFlowerPositions();
+  questionSets.forEach((set, i) => {
+    const fw = document.createElement('div');
+    fw.className = 'flower-btn';
+    fw.id = `flower-${i}`;
+    fw.style.cssText = `left:${flowerPositions[i].left}%;bottom:${flowerPositions[i].bottom}%;`;
+    fw.onclick = () => openSet(i);
+    fw.innerHTML = `<div class="flower-emoji">${set.flower}</div><div class="flower-label">${set.label}</div>`;
+    scene.appendChild(fw);
+  });
+
+  // Progress flowers at bottom
+  const pw = document.getElementById('prog-wrap');
+  for (let i = 0; i < 6; i++) {
+    const d = document.createElement('div');
+    d.className = 'prog-flower';
+    d.id = `pf-${i}`;
+    d.textContent = ['🌺','🌸','🌼','🌺','🌸','🌼'][i];
+    pw.appendChild(d);
+  }
+}
+
+function getRandomFlowerPositions() {
+  // 3 flowers in the lower half, no overlapping
+  const minLeft = 10, maxLeft = 85, minBottom = 8, maxBottom = 28;
+  const positions = [];
+  const attempts = 200;
+  for (let i = 0; i < 3; i++) {
+    let pos, ok, tries = 0;
+    do {
+      pos = {
+        left: minLeft + Math.random() * (maxLeft - minLeft),
+        bottom: minBottom + Math.random() * (maxBottom - minBottom)
+      };
+      ok = positions.every(p => Math.abs(p.left - pos.left) > 22 || Math.abs(p.bottom - pos.bottom) > 8);
+      tries++;
+    } while (!ok && tries < attempts);
+    positions.push(pos);
+  }
+  return positions;
+}
+
+// ─── OPEN QUESTION SET ────────────────────────────────────────────
+function openSet(setIdx) {
+  const fw = document.getElementById(`flower-${setIdx}`);
+  if (fw.classList.contains('used')) return;
+  currentSetIdx = setIdx;
+  currentConceptIdx = 0;
+  setAnsweredCorrect = [false, false];
+  renderConcept();
+  document.getElementById('modal-overlay').classList.remove('hidden');
+}
+
+function renderConcept() {
+  const set = questionSets[currentSetIdx];
+  const concept = set.concepts[currentConceptIdx];
+
+  document.getElementById('set-label').textContent =
+    `SET ${currentSetIdx+1} OF 3 · CONCEPT ${currentConceptIdx+1} OF 2`;
+  document.getElementById('concept-title').textContent = concept.title;
+
+  // Shuffle items
+  const shuffled = [...concept.items].sort(() => Math.random()-0.5);
+  const pool = document.getElementById('items-pool');
+  pool.innerHTML = '';
+  const zoneEq = document.getElementById('zone-eq-items');
+  const zoneIneq = document.getElementById('zone-ineq-items');
+  zoneEq.innerHTML = '';
+  zoneIneq.innerHTML = '';
+
+  shuffled.forEach((item, idx) => {
+    const el = document.createElement('div');
+    el.className = 'drag-item';
+    el.textContent = item.text;
+    el.dataset.eq = item.eq ? '1' : '0';
+    el.dataset.idx = idx;
+    el.draggable = true;
+
+    // Desktop drag events
+    el.addEventListener('dragstart', e => {
+      dragItem = el;
+      setTimeout(() => el.classList.add('dragging'), 0);
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    el.addEventListener('dragend', () => {
+      el.classList.remove('dragging');
+      dragItem = null;
+    });
+
+    // Touch events
+    el.addEventListener('touchstart', touchStart, {passive:false});
+    el.addEventListener('touchmove', touchMove, {passive:false});
+    el.addEventListener('touchend', touchEnd, {passive:false});
+
+    pool.appendChild(el);
+  });
+
+  // Drop zones
+  ['drop-eq','drop-ineq'].forEach(id => {
+    const zone = document.getElementById(id);
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+    zone.addEventListener('drop', e => {
+      e.preventDefault();
+      zone.classList.remove('drag-over');
+      if (!dragItem) return;
+      const targetItems = zone.id === 'drop-eq' ? document.getElementById('zone-eq-items') : document.getElementById('zone-ineq-items');
+      targetItems.appendChild(dragItem);
+    });
+  });
+
+  // pool drop-back
+  pool.addEventListener('dragover', e => { e.preventDefault(); });
+  pool.addEventListener('drop', e => { e.preventDefault(); if (dragItem) pool.appendChild(dragItem); });
+
+  document.getElementById('modal-feedback').textContent = '';
+  document.getElementById('modal-feedback').style.color = '';
+  document.getElementById('submit-btn').style.display = 'block';
+  document.getElementById('submit-btn').disabled = false;
+  document.getElementById('modal-next').style.display = 'none';
+}
+
+// ─── TOUCH DRAG ───────────────────────────────────────────────────
+function touchStart(e) {
+  touchItem = e.currentTarget;
+  const touch = e.touches[0];
+  touchClone = touchItem.cloneNode(true);
+  touchClone.style.cssText = `position:fixed;pointer-events:none;z-index:9999;opacity:0.85;
+    left:${touch.clientX - touchItem.offsetWidth/2}px;top:${touch.clientY - touchItem.offsetHeight/2}px;
+    width:${touchItem.offsetWidth}px;transform:scale(1.05);`;
+  document.body.appendChild(touchClone);
+  e.preventDefault();
+}
+function touchMove(e) {
+  if (!touchClone) return;
+  const touch = e.touches[0];
+  touchClone.style.left = (touch.clientX - parseInt(touchClone.style.width)/2) + 'px';
+  touchClone.style.top  = (touch.clientY - 20) + 'px';
+  // highlight zones
+  ['drop-eq','drop-ineq'].forEach(id => {
+    const z = document.getElementById(id);
+    const r = z.getBoundingClientRect();
+    const over = touch.clientX>=r.left&&touch.clientX<=r.right&&touch.clientY>=r.top&&touch.clientY<=r.bottom;
+    z.classList.toggle('drag-over', over);
+  });
+  e.preventDefault();
+}
+function touchEnd(e) {
+  if (!touchClone || !touchItem) return;
+  const touch = e.changedTouches[0];
+  document.body.removeChild(touchClone);
+  touchClone = null;
+  ['drop-eq','drop-ineq'].forEach(id => {
+    const z = document.getElementById(id);
+    z.classList.remove('drag-over');
+    const r = z.getBoundingClientRect();
+    if (touch.clientX>=r.left&&touch.clientX<=r.right&&touch.clientY>=r.top&&touch.clientY<=r.bottom) {
+      const targetItems = id==='drop-eq' ? document.getElementById('zone-eq-items') : document.getElementById('zone-ineq-items');
+      targetItems.appendChild(touchItem);
+    }
+  });
+  touchItem = null;
+}
+
+// ─── SUBMIT ────────────────────────────────────────────────────────
+function submitConcept() {
+  const eqItems   = [...document.getElementById('zone-eq-items').children];
+  const ineqItems = [...document.getElementById('zone-ineq-items').children];
+  const poolItems = [...document.getElementById('items-pool').children];
+
+  if (poolItems.length > 0) {
+    document.getElementById('modal-feedback').textContent = '⚠️ Please place all items before checking!';
+    document.getElementById('modal-feedback').style.color = '#b8860b';
+    return;
+  }
+
+  let allCorrect = true;
+
+  eqItems.forEach(el => {
+    const correct = el.dataset.eq === '1';
+    el.classList.add(correct ? 'placed-correct' : 'placed-wrong');
+    if (!correct) allCorrect = false;
+  });
+  ineqItems.forEach(el => {
+    const correct = el.dataset.eq === '0';
+    el.classList.add(correct ? 'placed-correct' : 'placed-wrong');
+    if (!correct) allCorrect = false;
+  });
+
+  const fb = document.getElementById('modal-feedback');
+  if (allCorrect) {
+    fb.textContent = '✨ Perfect, Your Highness! All correct! ✨';
+    fb.style.color = '#059669';
+    setAnsweredCorrect[currentConceptIdx] = true;
+    score++;
+    document.getElementById('score-num').textContent = score;
+    // Update progress dot
+    const dotIdx = currentSetIdx * 2 + currentConceptIdx;
+    const pf = document.getElementById(`pf-${dotIdx}`);
+    if (pf) { pf.classList.add('done-correct'); }
+  } else {
+    fb.textContent = '💔 Some items are wrong — check the highlighted ones!';
+    fb.style.color = '#dc2626';
+    const dotIdx = currentSetIdx * 2 + currentConceptIdx;
+    const pf = document.getElementById(`pf-${dotIdx}`);
+    if (pf) { pf.classList.add('done-wrong'); }
+  }
+
+  document.getElementById('submit-btn').style.display = 'none';
+  document.getElementById('modal-next').style.display = 'block';
+
+  // disable dragging
+  document.querySelectorAll('.drag-item').forEach(el => {
+    el.draggable = false;
+    el.removeEventListener('touchstart', touchStart);
+    el.removeEventListener('touchmove', touchMove);
+    el.removeEventListener('touchend', touchEnd);
+  });
+}
+
+// ─── NEXT STEP ─────────────────────────────────────────────────────
+function nextStep() {
+  if (currentConceptIdx === 0) {
+    // Move to concept 2
+    currentConceptIdx = 1;
+    renderConcept();
+  } else {
+    // Done with this set
+    document.getElementById('modal-overlay').classList.add('hidden');
+    document.getElementById(`flower-${currentSetIdx}`).classList.add('used');
+    completedSets++;
+    if (completedSets === 3) {
+      setTimeout(showEndScreen, 500);
+    }
+  }
+}
+
+// ─── END SCREEN ────────────────────────────────────────────────────
+function showEndScreen() {
+  const es = document.getElementById('end-screen');
+  const card = document.getElementById('end-card-inner');
+  es.classList.add('show');
+
+  let emoji, heading, badgeClass, badgeText, btnHTML, desc;
+
+  if (score <= 2) {
+    emoji = '💪'; heading = 'Keep Trying!';
+    badgeClass = 'badge-try'; badgeText = '🌱 Keep Trying';
+    desc = `You got <strong>${score} out of 6</strong> correct. Every princess learns through practice — try again!`;
+    btnHTML = `<button class="end-btn retry" onclick="location.reload()">↺ Try Again</button>`;
+  } else if (score <= 4) {
+    emoji = '🌸'; heading = 'Making Progress!';
+    badgeClass = 'badge-progress'; badgeText = '⭐ Making Progress';
+    desc = `You got <strong>${score} out of 6</strong> correct. You're on your way — one more round to reach Expert level!`;
+    btnHTML = `<button class="end-btn retry" onclick="location.reload()">↺ Try Again</button>`;
+  } else {
+    emoji = '👑'; heading = 'Gender Equality Expert!';
+    badgeClass = 'badge-expert'; badgeText = '👑 Gender Equality Expert';
+    desc = `Magnificent! You got <strong>${score} out of 6</strong> correct.<br>You are a true champion of equality!`;
+    btnHTML = `<a href="certificate.html" class="end-btn cert">🎓 Download Learning Certificate</a>`;
+    card.innerHTML = `<div class="sparkle-top">✨🌸✨🌺✨🌸✨</div>` + card.innerHTML;
+  }
+
+  card.innerHTML = `
+    ${score >= 5 ? '<div class="sparkle-top">✨🌸✨🌺✨🌸✨</div>' : ''}
+    <span class="end-crown">${emoji}</span>
+    <h2>${heading}</h2>
+    <div class="score-line">Your Score: <strong>${score} / 6</strong></div>
+    <span class="level-badge ${badgeClass}">${badgeText}</span>
+    <p class="score-line" style="margin-bottom:24px">${desc}</p>
+    ${btnHTML}
+  `;
+}
+
+// ─── INIT ──────────────────────────────────────────────────────────
+buildScene();
+</script>
+</body>
+</html>
